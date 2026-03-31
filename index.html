@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Adrenérgicos</title>
+
+<style>
+body { font-family: Arial; background:#eef2f7; text-align:center; }
+.container { max-width:650px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+input, button { padding:10px; margin:8px; }
+button { cursor:pointer; border:none; border-radius:6px; background:#4CAF50; color:white; }
+#skip { background:#f39c12; }
+#next { background:#3498db; }
+#timer { font-size:18px; font-weight:bold; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>⚡ Quiz Adrenérgicos</h2>
+
+<div id="start">
+<input id="name" placeholder="Tu nombre">
+<br>
+<button id="startBtn">Iniciar Quiz</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<p id="timer"></p>
+<p id="question"></p>
+
+<input id="answer" placeholder="Escribe tu respuesta">
+<br>
+
+<button id="submit">Responder</button>
+<button id="skip">No estoy seguro</button>
+
+<p id="feedback"></p>
+<button id="next" style="display:none;">Siguiente</button>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+let questions = [
+
+{q:"Agonista β2 que activa adenilato ciclasa aumentando AMPc y produce broncodilatación usado en asma aguda", a:["salbutamol","albuterol"]},
+
+{q:"Agonista α1 que produce vasoconstricción al aumentar IP3 y calcio intracelular usado en shock", a:["fenilefrina"]},
+
+{q:"Agonista no selectivo α y β que aumenta gasto cardiaco y resistencia periférica usado en anafilaxia", a:["adrenalina","epinefrina"]},
+
+{q:"Agonista β1 que aumenta contractilidad cardiaca aumentando AMPc usado en shock cardiogénico", a:["dobutamina"]},
+
+{q:"Fármaco que estimula α2 presináptico reduciendo liberación de noradrenalina y disminuyendo presión arterial", a:["clonidina"]},
+
+{q:"Agonista β2 de acción prolongada que aumenta AMPc y se usa en control de asma", a:["salmeterol","formoterol"]},
+
+{q:"Fármaco que bloquea β1 disminuyendo frecuencia cardiaca y contractilidad usado en hipertensión", a:["metoprolol","atenolol"]},
+
+{q:"Beta bloqueador no selectivo que bloquea β1 y β2 reduciendo frecuencia cardiaca y broncodilatación", a:["propranolol"]},
+
+{q:"Fármaco que bloquea α1 produciendo vasodilatación y disminución de presión arterial", a:["prazosina"]},
+
+{q:"Agonista dopaminérgico que a dosis bajas aumenta flujo renal y a dosis altas activa α1", a:["dopamina"]},
+
+{q:"Fármaco que aumenta liberación de noradrenalina en sinapsis aumentando actividad simpática", a:["anfetamina"]},
+
+{q:"Agonista α1 usado como descongestionante nasal por vasoconstricción", a:["fenilefrina"]},
+
+{q:"Fármaco que bloquea β reduciendo producción de renina en riñón", a:["propranolol","metoprolol"]},
+
+{q:"Agonista β2 que puede causar taquicardia como efecto adverso por estimulación cruzada", a:["salbutamol"]},
+
+{q:"Fármaco que estimula α2 disminuyendo tono simpático central", a:["clonidina"]},
+
+{q:"Bloqueador β que reduce mortalidad en insuficiencia cardiaca al disminuir remodelado", a:["metoprolol","carvedilol"]},
+
+{q:"Fármaco que bloquea α1 produciendo hipotensión ortostática como efecto adverso", a:["prazosina"]},
+
+{q:"Agonista β1 que aumenta frecuencia y contractilidad cardiaca mediante AMPc", a:["dobutamina"]},
+
+{q:"Fármaco que bloquea β2 y puede provocar broncoconstricción en asmáticos", a:["propranolol"]},
+
+{q:"Agonista α y β que se usa en paro cardiaco aumentando perfusión coronaria", a:["adrenalina","epinefrina"]},
+
+{q:"Fármaco que bloquea α1 reduciendo resistencia vascular periférica", a:["prazosina"]},
+
+{q:"Agonista β2 que relaja músculo liso bronquial aumentando AMPc", a:["salbutamol","albuterol"]},
+
+{q:"Fármaco que estimula receptores β aumentando AMPc y actividad cardiaca", a:["dobutamina"]},
+
+{q:"Fármaco que reduce presión arterial disminuyendo liberación de noradrenalina vía α2", a:["clonidina"]},
+
+{q:"Agente simpaticomimético indirecto que aumenta liberación de catecolaminas", a:["anfetamina"]},
+
+{q:"Fármaco que bloquea β reduciendo consumo de oxígeno miocárdico", a:["propranolol","metoprolol"]}
+
+];
+
+let selected = [];
+let index = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+let answered = false;
+
+function normalize(text){
+return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function startQuiz(){
+let name = document.getElementById("name").value;
+if(!name) return alert("Ingresa tu nombre");
+
+localStorage.setItem("name", name);
+
+selected = questions.sort(()=>0.5-Math.random()).slice(0,10);
+index = 0;
+score = 0;
+
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+
+loadQuestion();
+}
+
+function loadQuestion(){
+answered = false;
+timeLeft = 60;
+
+document.getElementById("answer").value="";
+document.getElementById("answer").disabled=false;
+document.getElementById("feedback").innerHTML="";
+document.getElementById("next").style.display="none";
+
+document.getElementById("progress").innerText=`Pregunta ${index+1}/10`;
+document.getElementById("question").innerText=selected[index].q;
+
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer = setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText=`⏱️ ${timeLeft}s`;
+
+if(timeLeft<=0){
+clearInterval(timer);
+handleAnswer(null,true);
+}
+},1000);
+}
+
+function handleAnswer(userAnswer, timeout=false){
+if(answered) return;
+answered = true;
+clearInterval(timer);
+
+document.getElementById("answer").disabled = true;
+
+let correctAnswers = selected[index].a.map(a=>normalize(a));
+let user = normalize(userAnswer || "");
+
+let isCorrect = correctAnswers.includes(user);
+
+let points = isCorrect ? Math.round((timeLeft/60)*10) : 0;
+score += points;
+
+let feedback = "";
+
+if(timeout){
+feedback = `❌ Tiempo agotado (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}else if(userAnswer===null){
+feedback = `❌ 0 pts<br>Respuesta: ${correctAnswers[0]}`;
+}else if(isCorrect){
+feedback = `✅ Correcto (+${points})`;
+}else{
+feedback = `❌ Incorrecto (0 pts)<br>Respuesta: ${correctAnswers[0]}`;
+}
+
+document.getElementById("feedback").innerHTML=feedback;
+document.getElementById("next").style.display="block";
+}
+
+function nextQuestion(){
+index++;
+if(index<10){
+loadQuestion();
+}else{
+endQuiz();
+}
+}
+
+function endQuiz(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let name = localStorage.getItem("name");
+let record = {name, score, date:new Date().toISOString(), tema:"adrenergicos"};
+
+let history = JSON.parse(localStorage.getItem("history")||"[]");
+history.push(record);
+localStorage.setItem("history", JSON.stringify(history));
+
+document.getElementById("result").innerHTML = `
+<h3>🎯 Puntaje: ${score}/100</h3>
+<button onclick="location.reload()">Reintentar</button>
+`;
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("submit").addEventListener("click", ()=>handleAnswer(document.getElementById("answer").value));
+document.getElementById("skip").addEventListener("click", ()=>handleAnswer(null));
+document.getElementById("next").addEventListener("click", nextQuestion);
+
+});
+</script>
+
+</body>
+</html>
